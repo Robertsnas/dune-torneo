@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Controllo offline</title>
+<style>body{font:15px/1.5 sans-serif;background:#111;color:#eee;padding:16px}h1{font-size:18px}.ok{color:#6f6}.ko{color:#f66}pre{white-space:pre-wrap;word-break:break-all;background:#222;padding:8px;border-radius:6px}</style>
+</head><body>
+<h1>Controllo offline</h1>
+<div id="out">Controllo in corso…</div>
+<script>
+(async()=>{
+const o=document.getElementById('out');let h='';
+const add=(t,ok)=>{h+='<div class="'+(ok===undefined?'':ok?'ok':'ko')+'">'+t+'</div>';o.innerHTML=h};
+add('Indirizzo: '+location.href);
+add('Service worker supportato: '+('serviceWorker' in navigator),'serviceWorker' in navigator);
+try{
+ const regs=await navigator.serviceWorker.getRegistrations();
+ add('Registrazioni trovate: '+regs.length,regs.length>0);
+ regs.forEach(r=>{const w=r.active||r.waiting||r.installing;add('Scope: '+r.scope+' | stato: '+(w?w.state:'nessuno')+' | file: '+(w?w.scriptURL:'-'))});
+ add('Pagina controllata dal service worker: '+(!!navigator.serviceWorker.controller),!!navigator.serviceWorker.controller);
+}catch(e){add('Errore service worker: '+e,false)}
+try{
+ const keys=await caches.keys();
+ add('Cache salvate: '+(keys.join(', ')||'nessuna'),keys.length>0);
+ for(const k of keys){const c=await caches.open(k);const rq=await c.keys();add('<b>'+k+'</b> ('+rq.length+' file)<pre>'+rq.map(r=>r.url).join('\n')+'</pre>')}
+}catch(e){add('Errore cache: '+e,false)}
+for(const f of ['index.html','sw.js','manifest.webmanifest','manifest.json','icon-192.png','icon-512.png']){
+ try{const r=await fetch(f,{cache:'no-store'});add('File '+f+': '+r.status,r.ok)}catch(e){add('File '+f+': non raggiungibile',false)}
+}
+try{const t=await (await fetch('sw.js',{cache:'no-store'})).text();add('Versione sw.js online: '+(t.indexOf('dune-v2')>-1?'NUOVA (v2)':'VECCHIA (v1)'),t.indexOf('dune-v2')>-1)}catch(e){}
+})();
+</script></body></html>
